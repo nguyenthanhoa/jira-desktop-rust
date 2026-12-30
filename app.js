@@ -628,6 +628,13 @@
     if (b) { b.classList.add('is-sel'); b.setAttribute('aria-pressed', 'true'); }
     renderDayPanel();
   }
+  function blinkTodayCell(cell) {
+    if (!cell) return;
+    cell.classList.remove('is-blink');
+    void cell.offsetWidth;          // restart animation mỗi lần bấm (kể cả bấm liên tiếp)
+    cell.classList.add('is-blink');
+    cell.addEventListener('animationend', () => cell.classList.remove('is-blink'), { once: true });
+  }
   function goCalToday() {
     const sps = calSprintsSorted();
     S.cal.sel = D.today;
@@ -637,6 +644,7 @@
     const box = $('#calSprints');
     const cell = box ? box.querySelector('[data-date="' + D.today + '"]') : null;
     if (cell && cell.scrollIntoView) cell.scrollIntoView({ block: 'nearest' });
+    blinkTodayCell(cell);
   }
   $('#calToday').addEventListener('click', goCalToday);
   function calGoPage(delta) {
@@ -815,6 +823,7 @@
         '<span class="confirm-item__assignee">Giao: <b>' + esc(assigneeLabel(it.assignee)) + '</b></span>' +
       '</li>'
     ).join('');
+    const am = $('#confirmAssignMe'); if (am) am.checked = false;
     $('#confirmStatus').hidden = false;
   }
   function applyStatus(keys, st, confirmed) {
@@ -840,8 +849,16 @@
     if (e.target.id === 'confirmStatus') { closeModals(); return; }
     if (e.target.closest('#confirmStatusCancel')) { closeModals(); return; }
     if (e.target.closest('#confirmStatusOk')) {
-      const p = pendingStatus; closeModals();
-      if (p) applyStatus(p.keys, p.status, true);
+      const p = pendingStatus;
+      const assignMe = !!(e.target.closest('#confirmStatusOk') && $('#confirmAssignMe') && $('#confirmAssignMe').checked);
+      closeModals();
+      if (p) {
+        if (assignMe) {
+          const me = D.user2 ? D.user2.me : { name: D.user.name, email: D.user.email };
+          p.keys.forEach(k => { const it = anyByKey(k); if (it) it.assignee = me; });
+        }
+        applyStatus(p.keys, p.status, true);
+      }
     }
   });
   const tasksMain = $('#tasksMain');

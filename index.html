@@ -7,9 +7,9 @@
   <meta name="robots" content="noindex">
   <link rel="icon" href="data:,">
   <!-- Public Sans (OFL): font.css là subset latin của kit; app.css bổ sung subset vietnamese và latin-ext từ fonts/ -->
-  <link rel="stylesheet" href="font.css">
-  <link rel="stylesheet" href="ui.css">
-  <link rel="stylesheet" href="app.css">
+  <link rel="stylesheet" href="font.css?v=5">
+  <link rel="stylesheet" href="ui.css?v=5">
+  <link rel="stylesheet" href="app.css?v=5">
 </head>
 <body>
 
@@ -419,6 +419,7 @@
     <h2 class="modal__title" id="confirmStatusTitle">Có mục không phải của bạn</h2>
     <p class="modal__target" id="confirmStatusLead"></p>
     <ul class="confirm-list" id="confirmStatusList"></ul>
+    <label class="check"><input type="checkbox" id="confirmAssignMe"> Gán luôn cho tôi (Assign to me)</label>
     <div class="modal__actions">
       <button type="button" class="ui-btn ui-btn--ghost" id="confirmStatusCancel">Huỷ</button>
       <button type="button" class="ui-btn" id="confirmStatusOk">Vẫn cập nhật</button>
@@ -622,7 +623,7 @@
 </div>
 
 <!-- Dev console: chữ "console" mờ góc phải dưới → panel log Jira (chỉ bản develop, FR-020) -->
-<button type="button" class="devconsole-btn" id="devConsoleBtn">console</button>
+<button type="button" class="devconsole-btn" id="devConsoleBtn" data-tip="Mở Jira console (dev)">console</button>
 <div class="devconsole" id="devConsole" hidden aria-label="Jira console">
   <div class="devconsole__head">
     <b>Jira console</b>
@@ -641,9 +642,9 @@
   <button type="button" id="toastUndo">Hoàn tác</button>
 </div>
 
-<script src="icons.js"></script>
-<script src="data.js"></script>
-<script src="calpage.js"></script>
-<script src="app.js"></script>
+<script src="icons.js?v=5"></script>
+<script src="data.js?v=5"></script>
+<script src="calpage.js?v=5"></script>
+<script src="app.js?v=5"></script>
 </body>
 </html>
