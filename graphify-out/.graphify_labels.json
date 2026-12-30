@@ -1,5 +1,1 @@
-{
-  "0": "UI Screens, Modals, Font License",
-  "11": "Sample Data Builder",
-  "12": "Icon Sprite Data"
-}
+{"0": "App UI Logic", "1": "Prototype UI Logic", "2": "App State & Undo", "3": "Data Models", "4": "Tauri Commands & Setup", "5": "Utilities & Demo Data", "6": "Jira REST Client", "7": "App Docs & Screens", "8": "Design Mockup Screens", "9": "Tauri Configuration", "10": "Capabilities & Permissions", "11": "Build Script", "12": "Prototype Sample Data", "13": "App Entry Point", "14": "Design Icon Sprite", "15": "Cargo Manifest", "16": "App Icon Sprite"}

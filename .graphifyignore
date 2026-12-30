@@ -5,3 +5,12 @@ design/fonts/
 design/icons/
 .playwright-mcp/
 graphify-out/
+# Ảnh/icon/font của app — tài nguyên nhị phân, không phải tri thức
+icons/
+ui/icons/
+ui/fonts/
+# Schema Tauri sinh tự động
+gen/
+# Scaffolding spec-kit (template/skill công cụ), không phải mã dự án
+.specify/
+.zcode/skills/
