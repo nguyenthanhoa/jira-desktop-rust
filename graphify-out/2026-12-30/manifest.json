@@ -1,0 +1,50 @@
+{
+  "design/app.css": {
+    "mtime": 1798535916.064006,
+    "seen": 1798536871.3157928,
+    "ast_hash": "6a2d0374ae44c26ec2ad077316087691",
+    "semantic_hash": "6a2d0374ae44c26ec2ad077316087691"
+  },
+  "design/app.js": {
+    "mtime": 1798535915.979308,
+    "seen": 1798536871.3157928,
+    "ast_hash": "8bdc9b78d1c9b31be2e1469c8cd9e007",
+    "semantic_hash": "8bdc9b78d1c9b31be2e1469c8cd9e007"
+  },
+  "design/data.js": {
+    "mtime": 1798535400.4282403,
+    "seen": 1798536871.3157928,
+    "ast_hash": "3dc11f30c077a8567e128890810c71c7",
+    "semantic_hash": "3dc11f30c077a8567e128890810c71c7"
+  },
+  "design/font.css": {
+    "mtime": 1798522506.8380716,
+    "seen": 1798536871.3157928,
+    "ast_hash": "0ced141e600ae681b7ba2c11cc018a9d",
+    "semantic_hash": "0ced141e600ae681b7ba2c11cc018a9d"
+  },
+  "design/icons.js": {
+    "mtime": 1798530231.9149065,
+    "seen": 1798536871.3157928,
+    "ast_hash": "e0abb36fc25cc77aeb7a2def159dd8c0",
+    "semantic_hash": "e0abb36fc25cc77aeb7a2def159dd8c0"
+  },
+  "design/ui.css": {
+    "mtime": 1798522506.8798547,
+    "seen": 1798536871.3157928,
+    "ast_hash": "0e980806266bc2b3ae91276484ca0db9",
+    "semantic_hash": "0e980806266bc2b3ae91276484ca0db9"
+  },
+  "design/OFL.txt": {
+    "mtime": 1798522506.8601098,
+    "seen": 1798536871.3157928,
+    "ast_hash": "ba1dc28584a600856fb694effa29795e",
+    "semantic_hash": "ba1dc28584a600856fb694effa29795e"
+  },
+  "design/index.html": {
+    "mtime": 1798535400.2242808,
+    "seen": 1798536871.3157928,
+    "ast_hash": "f8276ab4e838528a81821b660764d9f3",
+    "semantic_hash": "f8276ab4e838528a81821b660764d9f3"
+  }
+}

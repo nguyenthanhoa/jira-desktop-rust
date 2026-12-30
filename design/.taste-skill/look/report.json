@@ -1,0 +1,44 @@
+{
+ "format": "taste-look/1",
+ "kind": "dashboard",
+ "views": [
+  {
+   "height": 676,
+   "width": 1024,
+   "reduced": false,
+   "scroll": 0,
+   "firstBytes": 285639,
+   "samples": 56,
+   "shape": {
+    "heading": [
+     23,
+     14,
+     40,
+     4
+    ],
+    "media": null,
+    "action": [
+     24,
+     70,
+     38,
+     5
+    ],
+    "rhythm": [
+     89
+    ]
+   },
+   "controls": 34,
+   "findings": [],
+   "counts": {},
+   "inspectMs": 270,
+   "image": "1024x676.jpg",
+   "frames": [
+    0
+   ],
+   "elapsedMs": 310
+  }
+ ],
+ "readyMs": 423,
+ "sampledMs": 733,
+ "elapsedMs": 1303
+}
