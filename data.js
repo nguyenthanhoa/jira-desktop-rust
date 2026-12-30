@@ -14,35 +14,41 @@ window.APP = (function () {
     { key: 'HR', name: 'Nhân sự' }
   ];
   const sprints = [
+    { id: 39, project: 'OPS', name: 'Sprint 39', start: '2026-11-02', end: '2026-11-13', state: 'closed' },
+    { id: 40, project: 'OPS', name: 'Sprint 40', start: '2026-11-16', end: '2026-11-27', state: 'closed' },
     { id: 41, project: 'OPS', name: 'Sprint 41', start: '2026-11-30', end: '2026-12-11', state: 'closed' },
     { id: 42, project: 'OPS', name: 'Sprint 42', start: '2026-12-14', end: '2027-01-08', state: 'active' },
-    { id: 43, project: 'OPS', name: 'Sprint 43', start: '2027-01-11', end: '2027-01-22', state: 'future' }
+    { id: 43, project: 'OPS', name: 'Sprint 43', start: '2027-01-11', end: '2027-01-22', state: 'future' },
+    { id: 44, project: 'OPS', name: 'Sprint 44', start: '2027-01-25', end: '2027-02-05', state: 'future' }
   ];
   // estimate tính bằng giờ
+  const ME = { name: 'Nguyễn Văn A', accountId: 'acc-001', key: 'nguyenvana', email: 'nguyen.vana@tencongty.vn' };
+  const OTHER_B = { name: 'Trần Thị B', accountId: 'acc-002' };
+  const OTHER_C = { name: 'Lê Văn C', accountId: 'acc-003' };
   const issues = [
-    { key: 'OPS-214', summary: 'Sửa lỗi in hoá đơn khi áp mã giảm giá', status: 'doing', sprint: 42, estimate: 20 },
-    { key: 'PAY-87', summary: 'Đối soát giao dịch lệch trên cổng VNPGate', status: 'doing', sprint: 42, estimate: 20 },
-    { key: 'OPS-231', summary: 'Thêm cột "Kho xuất" vào báo cáo tồn', status: 'doing', sprint: 42, estimate: 13 },
-    { key: 'APP-312', summary: 'Màn hình lịch sử đơn hàng cho đại lý', status: 'waiting', sprint: 42, estimate: 24 },
-    { key: 'PAY-95', summary: 'Báo cáo phí giao dịch theo đại lý', status: 'waiting', sprint: 42, estimate: 8 },
-    { key: 'PAY-99', summary: 'Tổng hợp phí theo kênh thanh toán', status: 'waiting', sprint: 42, estimate: 6 },
-    { key: 'HR-56', summary: 'Tính thưởng Tết theo hệ số KPI', status: 'todo', sprint: 42, estimate: 12 },
-    { key: 'APP-305', summary: 'Đăng nhập qua tài khoản Microsoft 365', status: 'todo', sprint: 42, estimate: 8 },
-    { key: 'OPS-226', summary: 'Thêm bộ lọc "Hết hàng" ở màn tồn kho', status: 'todo', sprint: 42, estimate: 3 },
-    { key: 'APP-318', summary: 'Hiện mã đại lý trên phiếu xuất', status: 'todo', sprint: 42, estimate: 2 },
-    { key: 'OPS-240', summary: 'Viết tài liệu API xuất kho', status: 'todo', sprint: null, estimate: 4 },
-    { key: 'PAY-79', summary: 'Tách cron đối soát theo ngày', status: 'done', sprint: 41, estimate: 64 },
-    { key: 'OPS-198', summary: 'Tối ưu query danh sách phiếu xuất', status: 'done', sprint: 41, estimate: 112 },
-    { key: 'APP-298', summary: 'Lỗi font tiếng Việt trên PDF hoá đơn', status: 'done', sprint: 41, estimate: 40 }
+    { key: 'OPS-214', assignee: ME, summary: 'Sửa lỗi in hoá đơn khi áp mã giảm giá', status: 'doing', sprint: 42, estimate: 20 },
+    { key: 'PAY-87', assignee: OTHER_B, summary: 'Đối soát giao dịch lệch trên cổng VNPGate', status: 'doing', sprint: 42, estimate: 20 },
+    { key: 'OPS-231', assignee: OTHER_B, summary: 'Thêm cột "Kho xuất" vào báo cáo tồn', status: 'doing', sprint: 42, estimate: 13 },
+    { key: 'APP-312', assignee: OTHER_C, summary: 'Màn hình lịch sử đơn hàng cho đại lý', status: 'waiting', sprint: 42, estimate: 24 },
+    { key: 'PAY-95', assignee: ME, summary: 'Báo cáo phí giao dịch theo đại lý', status: 'waiting', sprint: 42, estimate: 8 },
+    { key: 'PAY-99', assignee: OTHER_C, summary: 'Tổng hợp phí theo kênh thanh toán', status: 'waiting', sprint: 42, estimate: 6 },
+    { key: 'HR-56', assignee: ME, summary: 'Tính thưởng Tết theo hệ số KPI', status: 'todo', sprint: 42, estimate: 12 },
+    { key: 'APP-305', assignee: OTHER_B, summary: 'Đăng nhập qua tài khoản Microsoft 365', status: 'todo', sprint: 42, estimate: 8 },
+    { key: 'OPS-226', assignee: ME, summary: 'Thêm bộ lọc "Hết hàng" ở màn tồn kho', status: 'todo', sprint: 42, estimate: 3 },
+    { key: 'APP-318', assignee: OTHER_C, summary: 'Hiện mã đại lý trên phiếu xuất', status: 'todo', sprint: 42, estimate: 2 },
+    { key: 'OPS-240', assignee: null, summary: 'Viết tài liệu API xuất kho', status: 'todo', sprint: null, estimate: 4 },
+    { key: 'PAY-79', assignee: ME, summary: 'Tách cron đối soát theo ngày', status: 'done', sprint: 41, estimate: 64 },
+    { key: 'OPS-198', assignee: ME, summary: 'Tối ưu query danh sách phiếu xuất', status: 'done', sprint: 41, estimate: 112 },
+    { key: 'APP-298', assignee: OTHER_B, summary: 'Lỗi font tiếng Việt trên PDF hoá đơn', status: 'done', sprint: 41, estimate: 40 }
   ];
   // sub-task: key theo mẫu Jira (cha + số), tên bắt đầu bằng tiền tố (quy ước phía app)
   const subtasks = [
-    { key: 'OPS-214-1', parent: 'OPS-214', summary: 'dev: Viết lại hàm làm tròn tiền tip', estimate: 8 },
-    { key: 'OPS-214-2', parent: 'OPS-214', summary: 'test: Kịch bản test mã giảm giá', estimate: 4 },
-    { key: 'PAY-87-1', parent: 'PAY-87', summary: 'dev: Truy vấn giao dịch lệch theo ngày', estimate: 10 },
+    { key: 'OPS-214-1', parent: 'OPS-214', assignee: ME, summary: 'dev: Viết lại hàm làm tròn tiền tip', estimate: 8 },
+    { key: 'OPS-214-2', parent: 'OPS-214', assignee: OTHER_B, summary: 'test: Kịch bản test mã giảm giá', estimate: 4 },
+    { key: 'PAY-87-1', parent: 'PAY-87', assignee: OTHER_B, summary: 'dev: Truy vấn giao dịch lệch theo ngày', estimate: 10 },
     { key: 'PAY-87-2', parent: 'PAY-87', summary: 'review: Đối chiếu báo cáo cổng VNPGate', estimate: 3 },
     { key: 'OPS-231-1', parent: 'OPS-231', summary: 'dev: Thêm cột Kho xuất vào báo cáo tồn', estimate: 4 },
-    { key: 'APP-312-1', parent: 'APP-312', summary: 'dev: API lịch sử đơn hàng', estimate: 16 }
+    { key: 'APP-312-1', parent: 'APP-312', assignee: OTHER_C, summary: 'dev: API lịch sử đơn hàng', estimate: 16 }
   ];
 
   let seq = 0;
@@ -108,8 +114,37 @@ window.APP = (function () {
     prefixes: ['dev', 'test', 'docs', 'review'],
     defaultPrefix: '',                          // tiền tố chọn sẵn khi tạo sub-task / ghi chú
     sprintSource: 'auto',                       // 'auto' (Jira Software) | 'manual'
-    board: { id: 82, name: 'OPS Scrum' }
+    board: { id: 82, name: 'OPS Scrum' },
+    // Ánh xạ trạng thái Jira → 4 cột app (FR-017); project '' = mặc định mọi project
+    statusMappings: [
+      { project: '', jiraStatus: 'To Do', column: 'todo' },
+      { project: '', jiraStatus: 'In Progress', column: 'doing' },
+      { project: '', jiraStatus: 'Blocked', column: 'waiting' },
+      { project: '', jiraStatus: 'In Review', column: 'waiting' },
+      { project: '', jiraStatus: 'Done', column: 'done' }
+    ],
+    autoConfirmStatus: false                    // "Luôn đồng ý" khi không phải Assignee (FR-019)
   };
+  // Danh sách trạng thái thật lấy từ Jira (task/sub-task) — dùng cho bảng ánh xạ trong Cài đặt
+  const jiraStatuses = [
+    { id: '1', name: 'To Do', category: 'new', subtask: false },
+    { id: '2', name: 'In Progress', category: 'indeterminate', subtask: false },
+    { id: '3', name: 'In Review', category: 'indeterminate', subtask: false },
+    { id: '4', name: 'Blocked', category: 'indeterminate', subtask: false },
+    { id: '5', name: 'Done', category: 'done', subtask: false },
+    { id: '3', name: 'In Review', category: 'indeterminate', subtask: true },
+    { id: '5', name: 'Done', category: 'done', subtask: true }
+  ];
+  // Log tương tác Jira (chỉ bản develop — FR-020) cho panel dev console
+  const devLogs = [
+    { time: '11:40:22', action: 'sync', method: 'GET', url: '/rest/api/2/issue/OPS-214/transitions', status: 200, durationMs: 84, error: null,
+      request: '?expand=transitions', response: '{"transitions":[{"id":"21","name":"Start Progress","to":{"name":"In Progress"}}]}' },
+    { time: '11:40:21', action: 'add_log', method: 'POST', url: '/rest/api/2/issue/OPS-214-1/worklog', status: 201, durationMs: 132, error: null,
+      request: '{"timeSpentSeconds":7200,"started":"2026-12-29T09:00:00.000+0700","comment":"dev: sửa đồng bộ"}', response: '{"id":"30012","self":"https://jira.tencongty.vn/rest/api/2/issue/10021/worklog/30012"}' },
+    { time: '11:40:19', action: 'sync', method: 'GET', url: '/rest/api/2/search', status: 200, durationMs: 412, error: null,
+      request: '?jql=project in ("OPS") ORDER BY updated DESC', response: '{"issues":[…14 items…]}' },
+    { time: '11:40:18', action: 'login', method: 'GET', url: '/rest/api/2/myself', status: 401, durationMs: 30, error: 'Jira từ chối token (401). Token có thể đã hết hạn — tạo token mới rồi dán lại.', request: null, response: '{"errorMessages":["Unauthorized"]}' }
+  ];
 
   return {
     today: '2026-12-29',
@@ -125,6 +160,9 @@ window.APP = (function () {
     worklogs: logs,
     notes,
     settings,
+    user2: { me: ME, otherB: OTHER_B, otherC: OTHER_C },
+    jiraStatuses,
+    devLogs,
     // ngày nghỉ trong phạm vi dữ liệu mẫu (không tính là ngày làm việc)
     holidays: [{ date: '2027-01-01', name: 'Tết Dương lịch' }]
   };

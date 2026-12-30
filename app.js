@@ -69,7 +69,8 @@
   const anyByKey = k => issueByKey(k) || subByKey(k);
   const parentKeyOf = k => { const s = subByKey(k); return s ? s.parent : null; };
   const summaryOf = k => { const o = anyByKey(k); return o ? o.summary : ''; };
-  const statusOf = i => i.parent ? statusOf(issueByKey(i.parent) || {}) : i.status;
+  // Sub-task có trạng thái riêng (FR-018); chưa có thì lấy theo task cha
+  const statusOf = i => i.status || (i.parent ? statusOf(issueByKey(i.parent) || {}) : 'todo');
   const statusName = id => (D.statuses.find(s => s.id === id) || {}).name || id;
   const statusColor = id => (D.statuses.find(s => s.id === id) || {}).color || '#8a93a6';
   // ghép tiền tố vào tên sub-task, giữ nguyên chữ hoa/thường người dùng đặt; tránh lặp "Dev: Dev: ..."
@@ -134,7 +135,7 @@
     loginBusy: false,
     loginError: null,
     log: { issue: 'OPS-214', time: 7200, date: D.today, comboOpen: false, comboIndex: 0, newId: null },
-    cal: { sel: D.today, open: {} },   // sel: ngày đang chọn; open[date]: đang xả trọn danh sách mục của ngày đó
+    cal: { sel: D.today, open: {}, page: 0 },   // sel: ngày đang chọn; open[date]: xả trọn mục của ngày; page: trang sprint hiện tại (3 sprint/trang)
     tasks: { mode: 'status', type: 'task', sprint: defaultSprintFilter(), q: '', sel: 'OPS-214', picked: [] },
     drag: null,         // key task đang kéo
     hotkeyCapturing: false,   // đang ghi phím tắt trong Cài đặt
@@ -520,18 +521,32 @@
 
   // ---------------------------------------------------------------- lịch theo sprint
   // Mỗi sprint một khối: thanh sprint → các ô ngày của sprint (14/12 → 8/01) → hết sprint thì tới sprint kế
-  function renderCalendar() {
+  // Phân trang lịch tối đa 3 sprint/trang (FR-021); nút Tiếp/Quay lại; "Về hôm nay" về trang chứa hôm nay
+  const CAL_PAGE_SIZE = (window.CalPage && window.CalPage.SIZE) || 3;
+  function calSprintsSorted() {
+    const pk = defaultProject();
+    return D.sprints.filter(s => sprintProject(s) === pk).sort((x, y) => x.start.localeCompare(y.start));
+  }
+  function calPageOf(sps, date) {
+    return window.CalPage ? window.CalPage.pageOf(sps, date) : 0;
+  }
+  function renderCalendar(keepPage) {
     const pk = defaultProject(), proj = D.projects.find(p => p.key === pk);
-    const sps = D.sprints.filter(s => sprintProject(s) === pk).sort((x, y) => x.start.localeCompare(y.start));
+    const sps = calSprintsSorted();
     if (!S.cal.sel) S.cal.sel = D.today;
+    const pages = window.CalPage ? window.CalPage.pagesOf(sps) : Math.max(1, Math.ceil(sps.length / CAL_PAGE_SIZE));
+    if (!keepPage || typeof S.cal.page !== 'number') S.cal.page = calPageOf(sps, S.cal.sel);
+    S.cal.page = window.CalPage ? window.CalPage.clampPage(S.cal.page, pages) : Math.max(0, Math.min(pages - 1, S.cal.page));
+    const pageSps = window.CalPage ? window.CalPage.pageSprints(sps, S.cal.page) : sps.slice(S.cal.page * CAL_PAGE_SIZE, S.cal.page * CAL_PAGE_SIZE + CAL_PAGE_SIZE);
     $('#calSub').textContent = 'Project ' + pk + (proj ? ' · ' + proj.name : '') + ' · ' + sps.length + ' sprint';
     const box = $('#calSprints');
-    box.innerHTML = sps.length ? sps.map(sprintBlock).join('') : '<p class="rows__empty">Project ' + pk + ' chưa có sprint nào. Thêm sprint hoặc nhập tay ngày sprint trong Cài đặt.</p>';
+    box.innerHTML = pageSps.length ? pageSps.map(sprintBlock).join('') : '<p class="rows__empty">Project ' + pk + ' chưa có sprint nào. Thêm sprint hoặc nhập tay ngày sprint trong Cài đặt.</p>';
+    const info = $('#calPageInfo'); if (info) info.textContent = (S.cal.page + 1) + '/' + pages;
+    const prev = $('#calPrev'), next = $('#calNext');
+    if (prev) prev.disabled = window.CalPage ? !window.CalPage.canPrev(S.cal.page) : S.cal.page <= 0;
+    if (next) next.disabled = window.CalPage ? !window.CalPage.canNext(S.cal.page, pages) : S.cal.page >= pages - 1;
     $('#calLegend').innerHTML = '<span class="lg-logged"><i></i>Đã log đủ ' + fmtDur(TARGET) + '</span><span class="lg-part"><i></i>Log thiếu</span><span class="lg-missing"><i></i>Chưa log</span><span class="lg-sel"><i></i>Đang chọn</span>';
-    // mở lịch: cuộn tới sprint chứa ngày đang chọn (mặc định là hôm nay → sprint đang chạy)
-    const cur = sprintAt(S.cal.sel);
-    const el = cur ? box.querySelector('.sblock[data-sprint="' + cur.id + '"]') : null;
-    if (el) box.scrollTop = Math.max(0, el.offsetTop - 2);
+    box.scrollTop = 0;
     renderDayPanel();
   }
   function sprintBlock(sp) {
@@ -613,7 +628,27 @@
     if (b) { b.classList.add('is-sel'); b.setAttribute('aria-pressed', 'true'); }
     renderDayPanel();
   }
-  $('#calToday').addEventListener('click', () => { S.cal.sel = D.today; renderCalendar(); selectCalDate(D.today); });
+  function goCalToday() {
+    const sps = calSprintsSorted();
+    S.cal.sel = D.today;
+    S.cal.page = calPageOf(sps, D.today);
+    renderCalendar(true);
+    selectCalDate(D.today);
+    const box = $('#calSprints');
+    const cell = box ? box.querySelector('[data-date="' + D.today + '"]') : null;
+    if (cell && cell.scrollIntoView) cell.scrollIntoView({ block: 'nearest' });
+  }
+  $('#calToday').addEventListener('click', goCalToday);
+  function calGoPage(delta) {
+    const sps = calSprintsSorted();
+    const pages = window.CalPage ? window.CalPage.pagesOf(sps) : Math.max(1, Math.ceil(sps.length / CAL_PAGE_SIZE));
+    const next = Math.max(0, Math.min(pages - 1, S.cal.page + delta));
+    if (next === S.cal.page) return;
+    S.cal.page = next;
+    renderCalendar(true);
+  }
+  $('#calPrev').addEventListener('click', () => calGoPage(-1));
+  $('#calNext').addEventListener('click', () => calGoPage(1));
   $('#view-calendar').addEventListener('click', e => {
     const b = e.target.closest('[data-date], [data-log], [data-more], [data-editlog]');
     if (!b) return;
@@ -720,7 +755,7 @@
       (subs.length ? '<ul class="rows">' + subRows + '</ul>' : '<p class="daypanel__empty">Chưa có sub-task. Ghi chú tạm sẽ gán thành sub-task ở mục Ghi chú tạm.</p>') + '</div>';
     el.innerHTML = '<div class="detail__top"><b class="key">' + i.key + '</b><a class="linkbtn" href="' + esc(D.server) + '/browse/' + i.key + '" target="_blank" rel="noopener">Mở trong Jira' + icon('external-link') + '</a></div>' +
       '<h2 class="detail__title">' + esc(i.summary) + '</h2>' +
-      '<div class="detail__meta">' + statusDot(i) + '<span>' + (sp ? sp.name : 'Chưa vào sprint') + '</span><span>Giao cho bạn</span></div>' +
+      '<div class="detail__meta">' + statusDot(i) + '<span>' + (sp ? sp.name : 'Chưa vào sprint') + '</span><span>' + (i.assignee ? (isMyAssignee(i) ? 'Giao cho bạn' : 'Giao: ' + esc(assigneeLabel(i.assignee))) : 'Chưa giao') + '</span></div>' +
       '<div class="detail__facts"><div class="fact"><span>Ước tính</span><b>' + fmtDur(e) + '</b></div><div class="fact"><span>Đã log (gồm sub-task)</span><b>' + fmtDur(t) + '</b></div><div class="fact"><span>Còn lại</span><b class="' + (left < 0 ? 'is-over' : '') + '">' + (left < 0 ? 'vượt ' + fmtDur(-left) : fmtDur(left)) + '</b></div></div>' +
       '<div class="bar"><i style="width:' + Math.min(100, t / e * 100) + '%"></i></div>' +
       subsBlock +
@@ -732,7 +767,7 @@
     const facts = '<div class="detail__facts"><div class="fact"><span>Ước tính</span><b>' + (e ? fmtDur(e) : '—') + '</b></div><div class="fact"><span>Đã log</span><b>' + fmtDur(t) + '</b></div><div class="fact"><span>Còn lại</span><b class="' + (e && left < 0 ? 'is-over' : '') + '">' + (e ? (left < 0 ? 'vượt ' + fmtDur(-left) : fmtDur(left)) : '—') + '</b></div></div>';
     el.innerHTML = '<div class="detail__top"><b class="key">' + sub.key + '</b><a class="linkbtn" href="' + esc(D.server) + '/browse/' + sub.key + '" target="_blank" rel="noopener">Mở trong Jira' + icon('external-link') + '</a></div>' +
       '<h2 class="detail__title">' + esc(sub.summary) + '</h2>' +
-      '<div class="detail__meta">' + statusDot(sub) + '<span>' + (sp ? sp.name : 'Chưa vào sprint') + '</span></div>' +
+      '<div class="detail__meta">' + statusDot(sub) + '<span>' + (sp ? sp.name : 'Chưa vào sprint') + '</span><span>' + (sub.assignee ? (isMyAssignee(sub) ? 'Giao cho bạn' : 'Giao: ' + esc(assigneeLabel(sub.assignee))) : 'Chưa giao') + '</span></div>' +
       '<div class="detail__parent"><span>Thuộc task cha</span><b class="key">' + sub.parent + '</b><span>' + esc(p.summary || '') + '</span></div>' +
       facts + (e ? '<div class="bar"><i style="width:' + Math.min(100, t / e * 100) + '%"></i></div>' : '') +
       '<div class="detail__logs"><h3>Lịch sử log</h3>' + historyHtml(logs, 'Chưa có log cho sub-task này.') + '</div>' +
@@ -755,20 +790,60 @@
   fillSprintSelect($('#wlSprint'));
   $('#sprintSel').addEventListener('change', () => { S.tasks.sprint = $('#sprintSel').value; renderTasks(); });
   $('#taskSearch').addEventListener('input', () => { S.tasks.q = $('#taskSearch').value; renderTasks(); });
-  // đổi trạng thái cho một hay nhiều mục (sub-task đổi theo task cha), có hoàn tác
-  function applyStatus(keys, st) {
-    const seen = new Set(), changes = [];
+  // Đổi trạng thái CHỈ đúng key được chọn (FR-018 — không map sub-task sang task cha, không lan
+  // sang sub-task khác). Mục không phải Assignee của tôi → popup xác nhận liệt kê key (hyperlink mở
+  // Jira) + người được giao + trạng thái cũ → mới; cài đặt "Luôn đồng ý" bỏ qua popup (FR-019).
+  function isMyAssignee(it) {
+    const a = it && it.assignee;
+    if (!a) return false;
+    const me = D.user2 ? D.user2.me : { name: D.user.name, email: D.user.email };
+    if (me.accountId && a.accountId) return a.accountId.toLowerCase() === me.accountId.toLowerCase();
+    if (me.key && a.key) return a.key.toLowerCase() === me.key.toLowerCase();
+    if (a.name) return a.name.toLowerCase() === (me.name || '').toLowerCase();
+    if (a.email) return a.email.toLowerCase() === (me.email || '').toLowerCase();
+    return false;
+  }
+  function assigneeLabel(a) { return !a ? 'Chưa giao' : (a.name || a.key || a.accountId || 'Không rõ'); }
+  let pendingStatus = null;
+  function openConfirmStatus(keys, st, items) {
+    pendingStatus = { keys: keys, status: st };
+    $('#confirmStatusLead').textContent = 'Bạn không phải người được giao của ' + items.length + ' mục dưới đây. Vẫn đổi trạng thái sang "' + statusName(st) + '"?';
+    $('#confirmStatusList').innerHTML = items.map(it =>
+      '<li class="confirm-item">' +
+        '<a class="linkbtn" href="' + esc(D.server) + '/browse/' + esc(it.key) + '" target="_blank" rel="noopener"><b class="key">' + esc(it.key) + '</b>' + icon('external-link') + '</a>' +
+        '<span class="confirm-item__meta">' + statusName(it.from) + ' → ' + statusName(it.to) + '</span>' +
+        '<span class="confirm-item__assignee">Giao: <b>' + esc(assigneeLabel(it.assignee)) + '</b></span>' +
+      '</li>'
+    ).join('');
+    $('#confirmStatus').hidden = false;
+  }
+  function applyStatus(keys, st, confirmed) {
+    const targets = [];
+    const seen = new Set();
     keys.forEach(k => {
-      const it = anyByKey(k); if (!it) return;
-      const issue = issueByKey(it.parent || it.key); if (!issue || issue.status === st || seen.has(issue.key)) return;
-      seen.add(issue.key); changes.push({ issue, from: issue.status }); issue.status = st;
+      if (seen.has(k)) return; seen.add(k);
+      const it = anyByKey(k); if (!it || statusOf(it) === st) return;
+      targets.push({ key: k, from: statusOf(it), assignee: it.assignee || null, obj: it });
     });
-    if (!changes.length) return;
+    if (!targets.length) return;
+    if (!confirmed && !D.settings.autoConfirmStatus) {
+      const pending = targets.filter(t => !isMyAssignee(t.obj)).map(t => ({ key: t.key, from: t.from, to: st, assignee: t.assignee }));
+      if (pending.length) { openConfirmStatus(keys, st, pending); return; }
+    }
+    const changes = targets.map(t => { const obj = anyByKey(t.key); obj.status = st; return { key: t.key, from: t.from, obj: obj }; });
     S.tasks.picked = [];
     renderTasks();
-    const what = changes.length === 1 ? changes[0].issue.key : changes.length + ' mục';
-    showToast('Đã chuyển ' + what + ' sang ' + statusName(st), () => { changes.forEach(c => { c.issue.status = c.from; }); renderTasks(); });
+    const what = changes.length === 1 ? changes[0].key : changes.length + ' mục';
+    showToast('Đã chuyển ' + what + ' sang ' + statusName(st), () => { changes.forEach(c => { c.obj.status = c.from; }); renderTasks(); });
   }
+  $('#confirmStatus').addEventListener('click', e => {
+    if (e.target.id === 'confirmStatus') { closeModals(); return; }
+    if (e.target.closest('#confirmStatusCancel')) { closeModals(); return; }
+    if (e.target.closest('#confirmStatusOk')) {
+      const p = pendingStatus; closeModals();
+      if (p) applyStatus(p.keys, p.status, true);
+    }
+  });
   const tasksMain = $('#tasksMain');
   $('#view-tasks').addEventListener('click', e => {
     if (e.target.matches('input[type="checkbox"]')) return;
@@ -1161,6 +1236,43 @@
     }).join('');
     $('#setDefaultPrefix').innerHTML = '<option value="">Không dùng</option>' + St.prefixes.map(p => '<option value="' + esc(p) + '"' + (p === St.defaultPrefix ? ' selected' : '') + '>' + esc(p) + ':</option>').join('');
     $('#setPrefixes').innerHTML = St.prefixes.map(p => '<span class="chip chip--tag' + (p === St.defaultPrefix ? ' is-default' : '') + '">' + esc(p) + ':<button type="button" data-prefix-del="' + esc(p) + '" aria-label="Xoá tiền tố ' + esc(p) + '">' + icon('x') + '</button>' + (p === St.defaultPrefix ? '<span class="chip__def">mặc định</span>' : '') + '</span>').join('');
+    const ac = $('#autoConfirmStatus'); if (ac) ac.checked = !!St.autoConfirmStatus;
+    renderStatusMapping();
+  }
+  // Bảng ánh xạ trạng thái Jira → 4 cột app (FR-017): danh sách trạng thái lấy tự động từ Jira
+  // theo issue type (task, sub-task); người dùng chỉ gán từng trạng thái vào cột.
+  function renderStatusMapping() {
+    const box = $('#wfTable'); if (!box) return;
+    const St = D.settings, rows = St.statusMappings || [];
+    const jira = D.jiraStatuses || [];
+    const cols = D.statuses || [];
+    const colOpts = cur => cols.map(c => '<option value="' + c.id + '"' + (c.id === cur ? ' selected' : '') + '>' + esc(c.name) + '</option>').join('');
+    const seen = new Set(); const items = [];
+    for (const st of jira) {
+      const k = (st.subtask ? 'sub:' : 'task:') + st.name;
+      if (seen.has(k)) continue; seen.add(k); items.push(st);
+    }
+    const remapCol = name => { const r = rows.find(m => m.jiraStatus.toLowerCase() === name.toLowerCase()); return r ? r.column : ''; };
+    if (!items.length) { box.innerHTML = '<p class="hint">Chưa có danh sách trạng thái từ Jira. Bấm "Lấy trạng thái từ Jira".</p>'; return; }
+    box.innerHTML = items.map(st =>
+      '<div class="wf-row">' +
+        '<span class="wf-row__name"><b>' + esc(st.name) + '</b> <small>' + (st.subtask ? 'sub-task' : 'task') + '</small></span>' +
+        '<select class="assign__select" data-wf-map="' + esc(st.name) + '"><option value="">— Chưa gán —</option>' + colOpts(remapCol(st.name)) + '</select>' +
+      '</div>'
+    ).join('');
+  }
+  function saveStatusMapping() {
+    const rows = [];
+    $$('#wfTable [data-wf-map]').forEach(sel => {
+      const st = sel.dataset.wfMap, col = sel.value;
+      if (col) rows.push({ project: '', jiraStatus: st, column: col });
+    });
+    D.settings.statusMappings = rows;
+    // Áp dụng ngay lên dữ liệu mẫu: map trạng thái Jira → cột app (fallback giữ nguyên)
+    const mapped = name => { const r = rows.find(m => m.jiraStatus.toLowerCase() === name.toLowerCase()); return r ? r.column : null; };
+    const jiraOf = it => ({ 'To Do': 'To Do', 'In Progress': 'In Progress', 'In Review': 'In Review', 'Blocked': 'Blocked', 'Done': 'Done' }[it._js] || it._js || null);
+    showToast('Đã lưu ánh xạ trạng thái (' + rows.length + ' trạng thái)');
+    renderStatusMapping();
   }
   function addPrefix() {
     const v = $('#prefixInput').value.trim().replace(/:$/, '').trim();   // giữ nguyên chữ hoa/thường người dùng nhập
@@ -1179,6 +1291,10 @@
     if (src) { D.settings.sprintSource = src.dataset.src; renderSettings(); return; }
     const pd = e.target.closest('[data-prefix-del]');
     if (pd) { D.settings.prefixes = D.settings.prefixes.filter(p => p !== pd.dataset.prefixDel); if (D.settings.defaultPrefix === pd.dataset.prefixDel) D.settings.defaultPrefix = ''; renderSettings(); return; }
+    if (e.target.closest('#wfLoad')) {
+      const msg = $('#wfMsg'); if (msg) msg.textContent = 'Đã lấy ' + D.jiraStatuses.length + ' trạng thái từ Jira.';
+      renderStatusMapping(); return;
+    }
     if (e.target.closest('#remHotkeyReset')) { D.settings.reminder.hotkey = 'Ctrl+Alt+L'; renderSettings(); renderSide(); return; }
     if (e.target.closest('#prefixAdd')) addPrefix();
     const sd = e.target.closest('[data-sp-date]');
@@ -1197,6 +1313,8 @@
     if (t.id === 'remDays') { R.workdaysOnly = t.checked; renderSettings(); renderSide(); return; }
     if (t.id === 'remStyle') { R.style = t.value; return; }
     if (t.id === 'setDefaultPrefix') { D.settings.defaultPrefix = t.value; renderSettings(); return; }
+    if (t.id === 'autoConfirmStatus') { D.settings.autoConfirmStatus = t.checked; return; }
+    if (t.dataset && t.dataset.wfMap) { saveStatusMapping(); return; }
     if (t.dataset.sp) { const sp = D.sprints.find(s => String(s.id) === t.dataset.sp); if (sp) sp[t.dataset.k] = t.value || sp[t.dataset.k]; return; }
   });
   setRoot.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.id === 'prefixInput') { e.preventDefault(); addPrefix(); } });
@@ -1518,6 +1636,8 @@
 
   // ---------------------------------------------------------------- đóng popover + modal
   function closeModals() {
+    $('#confirmStatus').hidden = true;
+    pendingStatus = null;
     $('#remind').hidden = true;
     $('#assign').hidden = true;
     $('#newsub').hidden = true;
@@ -1592,7 +1712,48 @@
     b.dataset.tip = mini ? 'Mở rộng menu' : 'Thu gọn menu';
     b.innerHTML = icon(mini ? 'panel-left-open' : 'panel-left-close');
   });
-  $('#protoRemind').addEventListener('click', () => openReminder(true));
+  // FR-024: popup nhắc nhỏ — cửa sổ riêng, vị trí theo Reminder.style, KHÔNG mở cửa sổ chính
+  const R_POP_TIMES = [['none', 'Không ghi'], ['900', '15p'], ['1800', '30p'], ['3600', '1h']];
+  const R_POP = { prefix: '', seconds: null };
+  function openRemPopup() {
+    const St = D.settings, R = St.reminder;
+    const style = R.style || 'center';
+    const el = $('#rempop');
+    el.className = 'rempop pos-' + style;
+    $('#rempopTime').textContent = hhmm(new Date());
+    const box = $('#rempopPrefixes');
+    box.innerHTML = St.prefixes.length
+      ? St.prefixes.map(p => '<button type="button" class="chip' + (R_POP.prefix === p ? ' is-on' : '') + '" data-rp-prefix="' + p + '">' + p + ':</button>').join('')
+      : '';
+    $('#rempopTimes').innerHTML = R_POP_TIMES.map(([v, l]) => '<button type="button" class="chip' + ((R_POP.seconds || null) === (+v || null) ? ' is-on' : '') + '" data-rp-time="' + v + '">' + l + '</button>').join('');
+    $('#rempopText').value = '';
+    el.hidden = false;
+    $('#rempopText').focus();
+  }
+  function closeRemPopup() { $('#rempop').hidden = true; }
+  $('#rempop').addEventListener('click', e => {
+    if (e.target.id === 'rempop') { closeRemPopup(); return; }
+    const pc = e.target.closest('[data-rp-prefix]');
+    if (pc) { R_POP.prefix = R_POP.prefix === pc.dataset.rpPrefix ? '' : pc.dataset.rpPrefix; openRemPopup(); return; }
+    const tc = e.target.closest('[data-rp-time]');
+    if (tc) { R_POP.seconds = tc.dataset.rpTime === 'none' ? null : +tc.dataset.rpTime; openRemPopup(); return; }
+    if (e.target.closest('#rempopClose') || e.target.closest('#rempopLater')) { closeRemPopup(); return; }
+    if (e.target.closest('#rempopSave')) {
+      const raw = $('#rempopText').value.trim(); if (!raw) return;
+      const sp = sprintLatest(defaultProject());
+      const auto = splitPrefix(raw);
+      const prefix = R_POP.prefix || auto.prefix || D.settings.defaultPrefix || '';
+      let body = raw;
+      if (auto.prefix && auto.prefix === prefix) body = auto.body;
+      else if (prefix && raw.toLowerCase().startsWith(prefix.toLowerCase() + ':')) body = raw.slice(prefix.length + 1).trim();
+      D.notes.push({ id: 'n' + Date.now(), date: D.today, time: hhmm(new Date()), text: body, prefix, sprint: sp ? sp.id : null, seconds: R_POP.seconds });
+      closeRemPopup();
+      renderSide();
+      if (S.screen === 'notes') renderNotes();
+      showToast('Đã lưu ghi chú tạm' + (prefix ? ' (' + prefix + ')' : ''));
+    }
+  });
+  $('#protoRemind').addEventListener('click', () => openRemPopup());
   $('#protoHide').addEventListener('click', () => { $('#proto').hidden = true; $('#protoOpen').hidden = false; });
   $('#protoOpen').addEventListener('click', () => { $('#proto').hidden = false; $('#protoOpen').hidden = true; });
 
@@ -1609,6 +1770,46 @@
       }
     }, 15000);
   }
+
+  // Dev console (FR-020): chữ "console" mờ góc phải dưới → panel log Jira read-only; entry có
+  // chức năng gọi + method/URL/status/duration/lỗi; request/response expand/collapse.
+  let devConsoleOpen = false;
+  function renderDevConsole() {
+    const rows = D.devLogs || [];
+    const list = $('#devConsoleList'); if (!list) return;
+    const count = $('#devConsoleCount'); if (count) count.textContent = String(rows.length);
+    if (!rows.length) { list.innerHTML = '<p class="hint">Chưa có lời gọi Jira nào.</p>'; return; }
+    list.innerHTML = rows.slice().reverse().map(r =>
+      '<details class="devlog">' +
+        '<summary class="devlog__sum">' +
+          '<span class="devlog__time">' + esc(r.time || '') + '</span>' +
+          '<span class="devlog__action">' + esc(r.action || '?') + '</span>' +
+          '<span class="devlog__method">' + esc(r.method || '') + '</span>' +
+          '<span class="devlog__status' + ((r.status && r.status >= 400) || r.error ? ' is-err' : '') + '">' + (r.status ? r.status : (r.error ? 'ERR' : '…')) + '</span>' +
+          '<span class="devlog__dur">' + (r.durationMs != null ? r.durationMs + 'ms' : '') + '</span>' +
+        '</summary>' +
+        '<div class="devlog__body">' +
+          '<div class="devlog__url">' + esc(r.url || '') + '</div>' +
+          (r.error ? '<div class="devlog__err">' + esc(r.error) + '</div>' : '') +
+          (r.request ? '<div class="devlog__sec"><b>Request</b><pre>' + esc(r.request) + '</pre></div>' : '') +
+          (r.response ? '<div class="devlog__sec"><b>Response</b><pre>' + esc(r.response) + '</pre></div>' : '') +
+        '</div>' +
+      '</details>'
+    ).join('');
+  }
+  function bindDevConsole() {
+    const btn = $('#devConsoleBtn'); if (!btn) return;
+    btn.addEventListener('click', () => {
+      devConsoleOpen = !devConsoleOpen;
+      $('#devConsole').hidden = !devConsoleOpen;
+      btn.classList.toggle('is-open', devConsoleOpen);
+      if (devConsoleOpen) renderDevConsole();
+    });
+    const c = $('#devConsoleClose'); if (c) c.addEventListener('click', () => { devConsoleOpen = true; $('#devConsoleBtn').click(); });
+    const rf = $('#devConsoleRefresh'); if (rf) rf.addEventListener('click', renderDevConsole);
+    const cl = $('#devConsoleClear'); if (cl) cl.addEventListener('click', () => { D.devLogs = []; renderDevConsole(); });
+  }
+  bindDevConsole();
 
   // ---- khởi động: vào thẳng màn hình chính (Log nhanh)
   $('#avatar').textContent = D.user.initials;

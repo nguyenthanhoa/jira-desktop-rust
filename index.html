@@ -25,7 +25,7 @@
     <button type="button" data-screen="notes">Ghi chú</button>
     <button type="button" data-screen="settings">Cài đặt</button>
   </div>
-  <button type="button" class="proto__hide" id="protoRemind" data-tip="Mở hộp thoại nhắc log (demo)">Nhắc (demo)</button>
+  <button type="button" class="proto__hide" id="protoRemind" data-tip="Xem popup nhắc nhỏ (FR-024 — không mở cửa sổ chính)">Popup nhắc</button>
   <label class="proto__toggle" id="protoErrorWrap" hidden><input type="checkbox" id="protoError"> Thử trạng thái lỗi token</label>
   <button type="button" class="proto__hide" id="protoHide" data-tip="Ẩn thanh bản mẫu">Ẩn</button>
 </header>
@@ -229,6 +229,11 @@
           </div>
           <div class="cal__tools">
             <div class="cal__legend" id="calLegend"></div>
+            <div class="cal__pager" id="calPager">
+              <button type="button" class="ui-btn ui-btn--ghost ui-btn--sm" id="calPrev">‹ Quay lại</button>
+              <span class="cal__page" id="calPageInfo"></span>
+              <button type="button" class="ui-btn ui-btn--ghost ui-btn--sm" id="calNext">Tiếp ›</button>
+            </div>
             <button type="button" class="ui-btn ui-btn--ghost ui-btn--sm" id="calToday">Về hôm nay</button>
           </div>
         </header>
@@ -361,6 +366,17 @@
           </div>
 
           <div class="setcard">
+            <h2>Trạng thái Jira &amp; ánh xạ cột</h2>
+            <p class="hint">Lấy danh sách trạng thái thật theo loại issue (task, sub-task) từ Jira rồi gán từng trạng thái vào 4 cột của app. Áp dụng ngay khi lưu.</p>
+            <div class="setrow">
+              <button type="button" class="ui-btn ui-btn--ghost ui-btn--sm" id="wfLoad">Lấy trạng thái từ Jira</button>
+              <span class="hint" id="wfMsg"></span>
+            </div>
+            <div class="wf-wrap" id="wfTable"></div>
+            <label class="check"><input type="checkbox" id="autoConfirmStatus"> Luôn đồng ý cập nhật trạng thái mục không phải Assignee của tôi (không hỏi lại)</label>
+          </div>
+
+          <div class="setcard">
             <h2>Tiền tố sub-task</h2>
             <p class="hint">Ghi chú bắt đầu bằng tiền tố (vd “dev: …”) sẽ gợi ý sub-task cùng tiền tố dưới task cha; khi gán, sub-task mới được đặt tên “tiền tố: nội dung”.</p>
             <div class="chips" id="setPrefixes"></div>
@@ -395,6 +411,20 @@
   </div>
 </div>
 </div><!-- /window -->
+
+<!-- Modal: xác nhận cập nhật trạng thái mục không phải Assignee của mình (FR-019) -->
+<div class="modal" id="confirmStatus" hidden>
+  <div class="modal__card" role="dialog" aria-modal="true" aria-labelledby="confirmStatusTitle">
+    <div class="modal__kicker"><svg class="ui-icon" aria-hidden="true"><use href="#i-circle-alert"></use></svg>Xác nhận cập nhật trạng thái</div>
+    <h2 class="modal__title" id="confirmStatusTitle">Có mục không phải của bạn</h2>
+    <p class="modal__target" id="confirmStatusLead"></p>
+    <ul class="confirm-list" id="confirmStatusList"></ul>
+    <div class="modal__actions">
+      <button type="button" class="ui-btn ui-btn--ghost" id="confirmStatusCancel">Huỷ</button>
+      <button type="button" class="ui-btn" id="confirmStatusOk">Vẫn cập nhật</button>
+    </div>
+  </div>
+</div>
 
 <!-- Modal: nhắc log -->
 <div class="modal" id="remind" hidden>
@@ -573,6 +603,37 @@
 <!-- Tooltip tự vẽ, đồng bộ với popup (thay title mặc định của trình duyệt) -->
 <div class="tip" id="tip" role="tooltip" hidden></div>
 
+<!-- Popup nhắc nhỏ (FR-024): cửa sổ riêng nhỏ, hiện tại vị trí đã cài đặt, KHÔNG mở cửa sổ chính -->
+<div class="rempop" id="rempop" hidden>
+  <div class="rempop__card" role="dialog" aria-modal="false" aria-labelledby="rempopTitle">
+    <div class="rempop__head">
+      <div class="modal__kicker"><svg class="ui-icon" aria-hidden="true"><use href="#i-bell"></use></svg>Nhắc log · <span id="rempopTime">12:41</span></div>
+      <button type="button" class="ui-icon-btn" id="rempopClose" aria-label="Đóng">✕</button>
+    </div>
+    <h2 class="modal__title" id="rempopTitle">Bạn vừa làm gì?</h2>
+    <textarea id="rempopText" rows="3" placeholder="vd: dev: sửa cron đối soát theo ngày" spellcheck="false"></textarea>
+    <div class="chips" id="rempopPrefixes" role="group" aria-label="Tiền tố sub-task"></div>
+    <div class="chips" id="rempopTimes" role="group" aria-label="Thời lượng"></div>
+    <div class="modal__actions">
+      <button type="button" class="ui-btn ui-btn--ghost" id="rempopLater">Để sau</button>
+      <button type="button" class="ui-btn" id="rempopSave">Lưu ghi chú</button>
+    </div>
+  </div>
+</div>
+
+<!-- Dev console: chữ "console" mờ góc phải dưới → panel log Jira (chỉ bản develop, FR-020) -->
+<button type="button" class="devconsole-btn" id="devConsoleBtn">console</button>
+<div class="devconsole" id="devConsole" hidden aria-label="Jira console">
+  <div class="devconsole__head">
+    <b>Jira console</b>
+    <span class="devconsole__count" id="devConsoleCount">0</span>
+    <button type="button" class="ui-btn ui-btn--ghost ui-btn--sm" id="devConsoleRefresh">Làm mới</button>
+    <button type="button" class="ui-btn ui-btn--ghost ui-btn--sm" id="devConsoleClear">Xoá log</button>
+    <button type="button" class="ui-icon-btn" id="devConsoleClose" aria-label="Đóng">✕</button>
+  </div>
+  <div class="devconsole__list" id="devConsoleList"></div>
+</div>
+
 <div class="toast" id="toast" role="status" hidden>
   <svg class="ui-icon" aria-hidden="true"><use href="#i-check"></use></svg>
   <span id="toastText"></span>
@@ -582,6 +643,7 @@
 
 <script src="icons.js"></script>
 <script src="data.js"></script>
+<script src="calpage.js"></script>
 <script src="app.js"></script>
 </body>
 </html>
