@@ -110,7 +110,7 @@ window.APP = (function () {
   const settings = {
     defaultProject: 'OPS',
     // nhắc theo giờ = giờ cố định mỗi ngày làm việc; theo phút = lặp mỗi N phút trong khung giờ
-    reminder: { on: true, mode: 'hour', at: '17:30', everyMin: 60, from: '09:00', to: '18:00', workdaysOnly: true, style: 'center', hotkey: 'Ctrl+Alt+L' },
+    reminder: { on: true, mode: 'hour', at: '17:30', everyMin: 60, from: '09:00', to: '18:00', workdaysOnly: true, style: 'center', hotkey: 'Ctrl+Alt+L', autoCloseSec: 3 },
     prefixes: ['dev', 'test', 'docs', 'review'],
     defaultPrefix: '',                          // tiền tố chọn sẵn khi tạo sub-task / ghi chú
     sprintSource: 'auto',                       // 'auto' (Jira Software) | 'manual'

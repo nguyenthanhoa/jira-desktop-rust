@@ -7,9 +7,9 @@
   <meta name="robots" content="noindex">
   <link rel="icon" href="data:,">
   <!-- Public Sans (OFL): font.css là subset latin của kit; app.css bổ sung subset vietnamese và latin-ext từ fonts/ -->
-  <link rel="stylesheet" href="font.css?v=6">
-  <link rel="stylesheet" href="ui.css?v=6">
-  <link rel="stylesheet" href="app.css?v=6">
+  <link rel="stylesheet" href="font.css?v=7">
+  <link rel="stylesheet" href="ui.css?v=7">
+  <link rel="stylesheet" href="app.css?v=7">
 </head>
 <body>
 
@@ -351,7 +351,11 @@
                   </select>
                 </label>
               </div>
+              <div class="setrow">
+                <label class="select"><span>Tự tắt popup nhắc sau (giây)</span><input type="number" id="remAutoClose" min="0" max="300" step="1" value="3"></label>
+              </div>
               <label class="check"><input type="checkbox" id="remDays" checked> Chỉ nhắc ngày làm việc</label>
+              <p class="hint">0 = không tự tắt. Khi cửa sổ chính đang mở, app không hiện popup nhắc theo lịch.</p>
               <p class="hint" id="remNext"></p>
               <p class="hint" id="remStartup">Khi bật nhắc log, ứng dụng sẽ khởi động cùng Windows để luôn nhắc đúng giờ.</p>
               <button type="button" class="ui-btn ui-btn--ghost ui-btn--sm" id="remTest">Thử hiện nhắc</button>
@@ -615,6 +619,7 @@
     <textarea id="rempopText" rows="3" placeholder="vd: dev: sửa cron đối soát theo ngày" spellcheck="false"></textarea>
     <div class="chips" id="rempopPrefixes" role="group" aria-label="Tiền tố sub-task"></div>
     <div class="chips" id="rempopTimes" role="group" aria-label="Thời lượng"></div>
+    <p class="rempop__hint" id="rempopHint">Tự tắt sau 3 giây</p>
     <div class="modal__actions">
       <button type="button" class="ui-btn ui-btn--ghost" id="rempopLater">Để sau</button>
       <button type="button" class="ui-btn" id="rempopSave">Lưu ghi chú</button>
@@ -642,9 +647,9 @@
   <button type="button" id="toastUndo">Hoàn tác</button>
 </div>
 
-<script src="icons.js?v=6"></script>
-<script src="data.js?v=6"></script>
-<script src="calpage.js?v=6"></script>
-<script src="app.js?v=6"></script>
+<script src="icons.js?v=7"></script>
+<script src="data.js?v=7"></script>
+<script src="calpage.js?v=7"></script>
+<script src="app.js?v=7"></script>
 </body>
 </html>

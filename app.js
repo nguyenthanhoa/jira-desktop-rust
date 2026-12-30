@@ -1239,6 +1239,7 @@
     $('#remWinWrap').hidden = R.mode !== 'minute';
     $('#remDays').checked = R.workdaysOnly;
     $('#remStyle').value = R.style || 'center';
+    $('#remAutoClose').value = String(R.autoCloseSec == null ? 3 : R.autoCloseSec);
     if (!S.hotkeyCapturing) $('#remHotkey').value = R.hotkey || 'Chưa đặt';
     const nx = nextReminder();
     $('#remNext').textContent = nx ? 'Lần nhắc tới: ' + nx.label : 'Nhắc log đang tắt.';
@@ -1329,6 +1330,12 @@
     if (t.id === 'remFrom' || t.id === 'remTo') { R[t.id === 'remFrom' ? 'from' : 'to'] = t.value || '00:00'; renderSettings(); return; }
     if (t.id === 'remDays') { R.workdaysOnly = t.checked; renderSettings(); renderSide(); return; }
     if (t.id === 'remStyle') { R.style = t.value; return; }
+    if (t.id === 'remAutoClose') {
+      const n = parseInt(t.value, 10);
+      R.autoCloseSec = Number.isFinite(n) ? Math.max(0, Math.min(300, n)) : 3;
+      t.value = String(R.autoCloseSec);
+      return;
+    }
     if (t.id === 'setDefaultPrefix') { D.settings.defaultPrefix = t.value; renderSettings(); return; }
     if (t.id === 'autoConfirmStatus') { D.settings.autoConfirmStatus = t.checked; return; }
     if (t.dataset && t.dataset.wfMap) { saveStatusMapping(); return; }
@@ -1732,6 +1739,16 @@
   // FR-024: popup nhắc nhỏ — cửa sổ riêng, vị trí theo Reminder.style, KHÔNG mở cửa sổ chính
   const R_POP_TIMES = [['none', 'Không ghi'], ['900', '15p'], ['1800', '30p'], ['3600', '1h']];
   const R_POP = { prefix: '', seconds: null };
+  let rempopTimer = null;
+  function clearRempopTimer() { if (rempopTimer) { clearTimeout(rempopTimer); rempopTimer = null; } }
+  function scheduleRempopAutoClose() {
+    clearRempopTimer();
+    const R = D.settings.reminder, sec = R.autoCloseSec == null ? 3 : R.autoCloseSec;
+    const hint = $('#rempopHint');
+    if (!sec || sec <= 0) { if (hint) hint.textContent = 'Không tự tắt'; return; }
+    if (hint) hint.textContent = 'Tự tắt sau ' + sec + ' giây';
+    rempopTimer = setTimeout(() => { clearRempopTimer(); closeRemPopup(); }, sec * 1000);
+  }
   function openRemPopup() {
     const St = D.settings, R = St.reminder;
     const style = R.style || 'center';
@@ -1746,8 +1763,9 @@
     $('#rempopText').value = '';
     el.hidden = false;
     $('#rempopText').focus();
+    scheduleRempopAutoClose();
   }
-  function closeRemPopup() { $('#rempop').hidden = true; }
+  function closeRemPopup() { clearRempopTimer(); $('#rempop').hidden = true; }
   $('#rempop').addEventListener('click', e => {
     if (e.target.id === 'rempop') { closeRemPopup(); return; }
     const pc = e.target.closest('[data-rp-prefix]');
