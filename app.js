@@ -1289,14 +1289,13 @@
     }
     const proj = wfSelectedProject();
     const scopeRows = rows.filter(m => (m.project || '') === proj);
-    const defaultRows = rows.filter(m => (m.project || '') === '');
     const colOpts = cur => cols.map(c => '<option value="' + c.id + '"' + (c.id === cur ? ' selected' : '') + '>' + esc(c.name) + '</option>').join('');
     const seen = new Set(); const items = [];
     for (const st of jira) {
       const k = (st.subtask ? 'sub:' : 'task:') + st.name;
       if (seen.has(k)) continue; seen.add(k); items.push(st);
     }
-    const remapCol = name => { const r = scopeRows.find(m => m.jiraStatus.toLowerCase() === name.toLowerCase()) || (proj ? defaultRows.find(m => m.jiraStatus.toLowerCase() === name.toLowerCase()) : null); return r ? r.column : ''; };
+    const remapCol = name => { const r = scopeRows.find(m => m.jiraStatus.toLowerCase() === name.toLowerCase()); return r ? r.column : ''; };
     if (!items.length) { box.innerHTML = '<p class="hint">Chưa có danh sách trạng thái từ Jira. Bấm "Lấy trạng thái từ Jira".</p>'; return; }
     box.innerHTML = (proj ? '<p class="hint">Đang cấu hình riêng cho project <b>' + esc(proj) + '</b> (trạng thái chưa gán sẽ dùng mặc định).</p>' : '') + items.map(st =>
       '<div class="wf-row">' +
@@ -1307,11 +1306,12 @@
   }
   function saveStatusMapping() {
     const proj = wfSelectedProject();
-    const scope = [];
+    const scopeMap = new Map();
     $$('#wfTable [data-wf-map]').forEach(sel => {
       const st = sel.dataset.wfMap, col = sel.value;
-      if (col) scope.push({ project: proj, jiraStatus: st, column: col });
+      if (col && !scopeMap.has(st)) scopeMap.set(st, { project: proj, jiraStatus: st, column: col });
     });
+    const scope = Array.from(scopeMap.values());
     const keep = (D.settings.statusMappings || []).filter(m => (m.project || '') !== proj);
     D.settings.statusMappings = keep.concat(scope);
     showToast('Đã lưu ánh xạ ' + (proj ? 'cho ' + proj : 'mặc định') + ' (' + scope.length + ' trạng thái)');
