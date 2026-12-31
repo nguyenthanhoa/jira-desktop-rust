@@ -876,12 +876,20 @@
     if (e.target.id === 'confirmDeleteSub' || e.target.closest('#confirmDeleteCancel')) { closeModals(); return; }
     if (e.target.closest('#confirmDeleteOk')) {
       const k = pendingDeleteSub; if (!k) { closeModals(); return; }
+      const sub = D.subtasks.find(x => x.key === k) || {};
       D.subtasks = D.subtasks.filter(x => x.key !== k);
       D.worklogs = D.worklogs.filter(w => w.issue !== k);
       if (S.tasks.sel === k) S.tasks.sel = null;
       closeModals();
       renderTasks();
-      showToast('Đã xoá sub-task ' + k);
+      // FR-013/T079: hoàn tác trong 6 giây — tạo lại sub-task với key mới (mockup)
+      showToast('Đã xoá sub-task ' + k, sub.parent ? () => {
+        let n = 1; while (D.subtasks.some(x => x.key === sub.parent + '-' + n)) n++;
+        const nk = sub.parent + '-' + n;
+        D.subtasks.push({ key: nk, parent: sub.parent, assignee: sub.assignee, summary: sub.summary, estimate: sub.estimate });
+        renderTasks();
+        showToast('Đã tạo lại sub-task ' + nk + ' thay cho ' + k + ' (key mới)');
+      } : null);
     }
   });
   const tasksMain = $('#tasksMain');
