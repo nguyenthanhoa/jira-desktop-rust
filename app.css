@@ -826,6 +826,9 @@ body {
 .modal__target b { color: var(--u-ink); font-weight: 600; }
 .modal__target .linkbtn { height: auto; margin-left: 2px; }
 .modal__actions { display: flex; justify-content: flex-end; gap: 10px; }
+.modal__warn { margin: 0; font-size: 12.5px; line-height: 1.5; color: var(--ink-3); }
+.ui-btn--danger { background: #c0392b; color: #fff; }
+.ui-btn--danger:not(:disabled):hover { background: #a93226; }
 .assign__note { margin: 0; padding: 10px 12px; border-radius: 8px; background: var(--u-fill); font-size: 13px; line-height: 1.5; }
 .assign__select {
   height: 36px; width: 100%;

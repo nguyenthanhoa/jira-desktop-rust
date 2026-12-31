@@ -862,21 +862,33 @@
       }
     }
   });
+  // FR-015: modal xác nhận xoá sub-task (cùng style app, thay hộp thoại native)
+  let pendingDeleteSub = null;
+  function openConfirmDeleteSub(k) {
+    const s = D.subtasks.find(x => x.key === k) || {};
+    pendingDeleteSub = k;
+    $('#confirmDeleteKey').textContent = k;
+    $('#confirmDeleteSummary').textContent = s.summary || '';
+    $('#confirmDeleteSub').hidden = false;
+    $('#confirmDeleteCancel').focus();
+  }
+  $('#confirmDeleteSub').addEventListener('click', e => {
+    if (e.target.id === 'confirmDeleteSub' || e.target.closest('#confirmDeleteCancel')) { closeModals(); return; }
+    if (e.target.closest('#confirmDeleteOk')) {
+      const k = pendingDeleteSub; if (!k) { closeModals(); return; }
+      D.subtasks = D.subtasks.filter(x => x.key !== k);
+      D.worklogs = D.worklogs.filter(w => w.issue !== k);
+      if (S.tasks.sel === k) S.tasks.sel = null;
+      closeModals();
+      renderTasks();
+      showToast('Đã xoá sub-task ' + k);
+    }
+  });
   const tasksMain = $('#tasksMain');
   $('#view-tasks').addEventListener('click', e => {
     if (e.target.matches('input[type="checkbox"]')) return;
     const ds = e.target.closest('[data-del-sub]');
-    if (ds) {
-      const k = ds.dataset.delSub;
-      if (confirm('Xoá sub-task ' + k + ' trên Jira? Hành động này không hoàn tác được.')) {
-        D.subtasks = D.subtasks.filter(x => x.key !== k);
-        D.worklogs = D.worklogs.filter(w => w.issue !== k);
-        if (S.tasks.sel === k) S.tasks.sel = null;
-        renderTasks();
-        showToast('Đã xoá sub-task ' + k);
-      }
-      return;
-    }
+    if (ds) { openConfirmDeleteSub(ds.dataset.delSub); return; }
     const b = e.target.closest('[data-key], [data-logwork], [data-new-sub], [data-bulk], [data-bulk-clear], [data-editlog]');
     if (!b) return;
     if (b.dataset.logwork) { openLogWork(b.dataset.logwork); return; }
@@ -1686,6 +1698,8 @@
 
   // ---------------------------------------------------------------- đóng popover + modal
   function closeModals() {
+    $('#confirmDeleteSub').hidden = true;
+    pendingDeleteSub = null;
     $('#confirmStatus').hidden = true;
     pendingStatus = null;
     $('#remind').hidden = true;
