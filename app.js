@@ -758,12 +758,13 @@
     const t = totalOf(i.key), e = i.estimate * H, left = e - t, sp = sprintOf(i), logs = logsOf(i.key);
     // sub-task của task này: mỗi dòng có nút Log work mở popup tại chỗ
     const subs = subsOf(i.key);
-    const subRows = subs.map(s => '<li class="subrow"><b class="key">' + s.key + '</b><span class="subrow__title" data-tip="' + esc(s.summary) + '">' + esc(s.summary) + '</span><b class="row__h">' + fmtDur(totalOf(s.key)) + (s.estimate ? ' / ' + fmtDur(s.estimate * H) : '') + '</b><button type="button" class="ui-btn ui-btn--sm" data-logwork="' + s.key + '" aria-label="Log work cho ' + s.key + '">Log work</button></li>').join('');
+    const subRows = subs.map(s => '<li class="subrow"><b class="key">' + s.key + '</b><span class="subrow__title" data-tip="' + esc(s.summary) + '">' + esc(s.summary) + '</span><b class="row__h">' + fmtDur(totalOf(s.key)) + (s.estimate ? ' / ' + fmtDur(s.estimate * H) : '') + '</b><button type="button" class="ui-btn ui-btn--sm" data-logwork="' + s.key + '" aria-label="Log work cho ' + s.key + '">Log work</button><button type="button" class="ui-btn ui-btn--ghost ui-btn--sm" data-del-sub="' + s.key + '" aria-label="Xoá sub-task ' + s.key + '" data-tip="Xoá sub-task tạo nhầm">Xoá</button></li>').join('');
     const subsBlock = '<div class="detail__subs"><h3>Sub-task' + (subs.length ? ' (' + subs.length + ')' : '') + '</h3>' +
       (subs.length ? '<ul class="rows">' + subRows + '</ul>' : '<p class="daypanel__empty">Chưa có sub-task. Ghi chú tạm sẽ gán thành sub-task ở mục Ghi chú tạm.</p>') + '</div>';
     el.innerHTML = '<div class="detail__top"><b class="key">' + i.key + '</b><a class="linkbtn" href="' + esc(D.server) + '/browse/' + i.key + '" target="_blank" rel="noopener">Mở trong Jira' + icon('external-link') + '</a></div>' +
       '<h2 class="detail__title">' + esc(i.summary) + '</h2>' +
       '<div class="detail__meta">' + statusDot(i) + '<span>' + (sp ? sp.name : 'Chưa vào sprint') + '</span><span>' + (i.assignee ? (isMyAssignee(i) ? 'Giao cho bạn' : 'Giao: ' + esc(assigneeLabel(i.assignee))) : 'Chưa giao') + '</span></div>' +
+      (i.description ? '<div class="detail__desc"><h3>Mô tả</h3><p>' + esc(i.description) + '</p></div>' : '') +
       '<div class="detail__facts"><div class="fact"><span>Ước tính</span><b>' + fmtDur(e) + '</b></div><div class="fact"><span>Đã log (gồm sub-task)</span><b>' + fmtDur(t) + '</b></div><div class="fact"><span>Còn lại</span><b class="' + (left < 0 ? 'is-over' : '') + '">' + (left < 0 ? 'vượt ' + fmtDur(-left) : fmtDur(left)) + '</b></div></div>' +
       '<div class="bar"><i style="width:' + Math.min(100, t / e * 100) + '%"></i></div>' +
       subsBlock +
@@ -779,7 +780,7 @@
       '<div class="detail__parent"><span>Thuộc task cha</span><b class="key">' + sub.parent + '</b><span>' + esc(p.summary || '') + '</span></div>' +
       facts + (e ? '<div class="bar"><i style="width:' + Math.min(100, t / e * 100) + '%"></i></div>' : '') +
       '<div class="detail__logs"><h3>Lịch sử log</h3>' + historyHtml(logs, 'Chưa có log cho sub-task này.') + '</div>' +
-      '<div class="detail__act"><button type="button" class="ui-btn ui-btn--lg" data-logwork="' + sub.key + '">Log work cho sub-task này</button></div>';
+      '<div class="detail__act"><button type="button" class="ui-btn ui-btn--lg" data-logwork="' + sub.key + '">Log work cho sub-task này</button><button type="button" class="ui-btn ui-btn--ghost" data-del-sub="' + sub.key + '">' + icon('trash-2') + 'Xoá sub-task</button></div>';
   }
   $$('.seg [data-mode]').forEach(b => b.addEventListener('click', () => { S.tasks.mode = b.dataset.mode; renderTasks(); }));
   $$('#typeSeg [data-type]').forEach(b => b.addEventListener('click', () => {
@@ -864,6 +865,18 @@
   const tasksMain = $('#tasksMain');
   $('#view-tasks').addEventListener('click', e => {
     if (e.target.matches('input[type="checkbox"]')) return;
+    const ds = e.target.closest('[data-del-sub]');
+    if (ds) {
+      const k = ds.dataset.delSub;
+      if (confirm('Xoá sub-task ' + k + ' trên Jira? Hành động này không hoàn tác được.')) {
+        D.subtasks = D.subtasks.filter(x => x.key !== k);
+        D.worklogs = D.worklogs.filter(w => w.issue !== k);
+        if (S.tasks.sel === k) S.tasks.sel = null;
+        renderTasks();
+        showToast('Đã xoá sub-task ' + k);
+      }
+      return;
+    }
     const b = e.target.closest('[data-key], [data-logwork], [data-new-sub], [data-bulk], [data-bulk-clear], [data-editlog]');
     if (!b) return;
     if (b.dataset.logwork) { openLogWork(b.dataset.logwork); return; }
@@ -1259,37 +1272,49 @@
   }
   // Bảng ánh xạ trạng thái Jira → 4 cột app (FR-017): danh sách trạng thái lấy tự động từ Jira
   // theo issue type (task, sub-task); người dùng chỉ gán từng trạng thái vào cột.
+  // FR-017/T068: ánh xạ theo từng project (hoặc mặc định "" cho mọi project)
+  function wfSelectedProject() {
+    const sel = $('#wfProject'); return sel ? (sel.value || '') : '';
+  }
   function renderStatusMapping() {
     const box = $('#wfTable'); if (!box) return;
     const St = D.settings, rows = St.statusMappings || [];
     const jira = D.jiraStatuses || [];
     const cols = D.statuses || [];
+    const projSel = $('#wfProject');
+    if (projSel) {
+      const cur = projSel.value || '';
+      projSel.innerHTML = '<option value="">Mặc định (mọi project)</option>' +
+        (D.projects || []).map(p => '<option value="' + esc(p.key) + '"' + (p.key === cur ? ' selected' : '') + '>' + esc(p.key) + ' · ' + esc(p.name) + '</option>').join('');
+    }
+    const proj = wfSelectedProject();
+    const scopeRows = rows.filter(m => (m.project || '') === proj);
+    const defaultRows = rows.filter(m => (m.project || '') === '');
     const colOpts = cur => cols.map(c => '<option value="' + c.id + '"' + (c.id === cur ? ' selected' : '') + '>' + esc(c.name) + '</option>').join('');
     const seen = new Set(); const items = [];
     for (const st of jira) {
       const k = (st.subtask ? 'sub:' : 'task:') + st.name;
       if (seen.has(k)) continue; seen.add(k); items.push(st);
     }
-    const remapCol = name => { const r = rows.find(m => m.jiraStatus.toLowerCase() === name.toLowerCase()); return r ? r.column : ''; };
+    const remapCol = name => { const r = scopeRows.find(m => m.jiraStatus.toLowerCase() === name.toLowerCase()) || (proj ? defaultRows.find(m => m.jiraStatus.toLowerCase() === name.toLowerCase()) : null); return r ? r.column : ''; };
     if (!items.length) { box.innerHTML = '<p class="hint">Chưa có danh sách trạng thái từ Jira. Bấm "Lấy trạng thái từ Jira".</p>'; return; }
-    box.innerHTML = items.map(st =>
+    box.innerHTML = (proj ? '<p class="hint">Đang cấu hình riêng cho project <b>' + esc(proj) + '</b> (trạng thái chưa gán sẽ dùng mặc định).</p>' : '') + items.map(st =>
       '<div class="wf-row">' +
         '<span class="wf-row__name"><b>' + esc(st.name) + '</b> <small>' + (st.subtask ? 'sub-task' : 'task') + '</small></span>' +
-        '<select class="assign__select" data-wf-map="' + esc(st.name) + '"><option value="">— Chưa gán —</option>' + colOpts(remapCol(st.name)) + '</select>' +
+        '<select class="assign__select" data-wf-map="' + esc(st.name) + '"><option value="">— ' + (proj ? 'Theo mặc định' : 'Chưa gán') + ' —</option>' + colOpts(remapCol(st.name)) + '</select>' +
       '</div>'
     ).join('');
   }
   function saveStatusMapping() {
-    const rows = [];
+    const proj = wfSelectedProject();
+    const scope = [];
     $$('#wfTable [data-wf-map]').forEach(sel => {
       const st = sel.dataset.wfMap, col = sel.value;
-      if (col) rows.push({ project: '', jiraStatus: st, column: col });
+      if (col) scope.push({ project: proj, jiraStatus: st, column: col });
     });
-    D.settings.statusMappings = rows;
-    // Áp dụng ngay lên dữ liệu mẫu: map trạng thái Jira → cột app (fallback giữ nguyên)
-    const mapped = name => { const r = rows.find(m => m.jiraStatus.toLowerCase() === name.toLowerCase()); return r ? r.column : null; };
-    const jiraOf = it => ({ 'To Do': 'To Do', 'In Progress': 'In Progress', 'In Review': 'In Review', 'Blocked': 'Blocked', 'Done': 'Done' }[it._js] || it._js || null);
-    showToast('Đã lưu ánh xạ trạng thái (' + rows.length + ' trạng thái)');
+    const keep = (D.settings.statusMappings || []).filter(m => (m.project || '') !== proj);
+    D.settings.statusMappings = keep.concat(scope);
+    showToast('Đã lưu ánh xạ ' + (proj ? 'cho ' + proj : 'mặc định') + ' (' + scope.length + ' trạng thái)');
     renderStatusMapping();
   }
   function addPrefix() {
@@ -1330,6 +1355,7 @@
     if (t.id === 'remFrom' || t.id === 'remTo') { R[t.id === 'remFrom' ? 'from' : 'to'] = t.value || '00:00'; renderSettings(); return; }
     if (t.id === 'remDays') { R.workdaysOnly = t.checked; renderSettings(); renderSide(); return; }
     if (t.id === 'remStyle') { R.style = t.value; return; }
+    if (t.id === 'wfProject') { renderStatusMapping(); return; }
     if (t.id === 'remAutoClose') {
       const n = parseInt(t.value, 10);
       R.autoCloseSec = Number.isFinite(n) ? Math.max(0, Math.min(300, n)) : 3;

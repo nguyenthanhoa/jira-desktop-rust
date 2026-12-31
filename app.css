@@ -723,6 +723,9 @@ body {
 .fact span { font-size: 12px; color: var(--ink-3); }
 .fact b { font-size: 16px; font-weight: 630; font-variant-numeric: tabular-nums; }
 .fact b.is-over { color: var(--u-accent-text); }
+.detail__desc { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--u-line); }
+.detail__desc h3 { margin: 0 0 4px; font-size: 12px; font-weight: 600; color: var(--ink-2); }
+.detail__desc p { margin: 0; font-size: 13px; line-height: 1.5; color: var(--ink-2); white-space: pre-wrap; overflow-wrap: anywhere; }
 .detail__logs { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--u-line); }
 .detail__logs h3 { margin: 0 0 2px; font-size: 12px; font-weight: 600; color: var(--ink-2); }
 .detail__act { display: grid; gap: 8px; margin-top: 14px; }

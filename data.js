@@ -26,8 +26,10 @@ window.APP = (function () {
   const OTHER_B = { name: 'Trần Thị B', accountId: 'acc-002' };
   const OTHER_C = { name: 'Lê Văn C', accountId: 'acc-003' };
   const issues = [
-    { key: 'OPS-214', assignee: ME, summary: 'Sửa lỗi in hoá đơn khi áp mã giảm giá', status: 'doing', sprint: 42, estimate: 20 },
-    { key: 'PAY-87', assignee: OTHER_B, summary: 'Đối soát giao dịch lệch trên cổng VNPGate', status: 'doing', sprint: 42, estimate: 20 },
+    { key: 'OPS-214', assignee: ME, summary: 'Sửa lỗi in hoá đơn khi áp mã giảm giá', status: 'doing', sprint: 42, estimate: 20,
+      description: 'Khi đơn có mã giảm giá, dòng thành tiền in sai do làm tròn trước khi trừ giảm giá. Cần sửa lại thứ tự tính và thêm test cho case nhiều mã.' },
+    { key: 'PAY-87', assignee: OTHER_B, summary: 'Đối soát giao dịch lệch trên cổng VNPGate', status: 'doing', sprint: 42, estimate: 20,
+      description: 'Giao dịch lệch phí giữa VNPGate và sổ cái — kiểm tra lại mapping mã lỗi.' },
     { key: 'OPS-231', assignee: OTHER_B, summary: 'Thêm cột "Kho xuất" vào báo cáo tồn', status: 'doing', sprint: 42, estimate: 13 },
     { key: 'APP-312', assignee: OTHER_C, summary: 'Màn hình lịch sử đơn hàng cho đại lý', status: 'waiting', sprint: 42, estimate: 24 },
     { key: 'PAY-95', assignee: ME, summary: 'Báo cáo phí giao dịch theo đại lý', status: 'waiting', sprint: 42, estimate: 8 },

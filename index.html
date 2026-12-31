@@ -7,9 +7,9 @@
   <meta name="robots" content="noindex">
   <link rel="icon" href="data:,">
   <!-- Public Sans (OFL): font.css là subset latin của kit; app.css bổ sung subset vietnamese và latin-ext từ fonts/ -->
-  <link rel="stylesheet" href="font.css?v=7">
-  <link rel="stylesheet" href="ui.css?v=7">
-  <link rel="stylesheet" href="app.css?v=7">
+  <link rel="stylesheet" href="font.css?v=8">
+  <link rel="stylesheet" href="ui.css?v=8">
+  <link rel="stylesheet" href="app.css?v=8">
 </head>
 <body>
 
@@ -376,6 +376,11 @@
               <button type="button" class="ui-btn ui-btn--ghost ui-btn--sm" id="wfLoad">Lấy trạng thái từ Jira</button>
               <span class="hint" id="wfMsg"></span>
             </div>
+            <div class="setrow">
+              <label class="select"><span>Áp dụng cho</span>
+                <select id="wfProject"><option value="">Mặc định (mọi project)</option></select>
+              </label>
+            </div>
             <div class="wf-wrap" id="wfTable"></div>
             <label class="check"><input type="checkbox" id="autoConfirmStatus"> Luôn đồng ý cập nhật trạng thái mục không phải Assignee của tôi (không hỏi lại)</label>
           </div>
@@ -647,9 +652,9 @@
   <button type="button" id="toastUndo">Hoàn tác</button>
 </div>
 
-<script src="icons.js?v=7"></script>
-<script src="data.js?v=7"></script>
-<script src="calpage.js?v=7"></script>
-<script src="app.js?v=7"></script>
+<script src="icons.js?v=8"></script>
+<script src="data.js?v=8"></script>
+<script src="calpage.js?v=8"></script>
+<script src="app.js?v=8"></script>
 </body>
 </html>
